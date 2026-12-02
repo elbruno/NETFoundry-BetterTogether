@@ -16,6 +16,7 @@ The recording link will be added after the episode.
 
 1. [Decision-1 as an evaluation judge](demos/01-decision-judge/README.md): Run a cloud evaluation from C# and inspect scores and probabilities.
 2. [Hosted voice with a C# conversation engine](demos/04-hosted-voice/README.md): Connect a hosted text engine to a separate Voice wrapper.
+3. [External C# agents with MCP traces](demos/05-external-agents/README.md): Run two private Container Apps, link external agents in Foundry, and inspect tool calls and token telemetry.
 
 More demo materials will be added as they become available.
 
