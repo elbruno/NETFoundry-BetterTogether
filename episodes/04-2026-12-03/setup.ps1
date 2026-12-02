@@ -11,24 +11,47 @@ param(
     [string] $UnregisteredApp = $env:TOOLS_AGENT_CONTAINER_APP
 )
 
-$externalSettings = @{
-    EXTERNAL_AGENT_SUBSCRIPTION_ID = $SubscriptionId
-    EXTERNAL_AGENT_RESOURCE_GROUP = $ResourceGroup
-    EXTERNAL_AGENT_CONTAINER_APP = $RegisteredApp
-    TOOLS_AGENT_SUBSCRIPTION_ID = $SubscriptionId
-    TOOLS_AGENT_RESOURCE_GROUP = $ResourceGroup
-    TOOLS_AGENT_CONTAINER_APP = $UnregisteredApp
-}
+$externalProjects = @(
+    @{
+        Path = Join-Path $PSScriptRoot 'demos\05-external-agents\SingleConsole\ExternalConsole.csproj'
+        Settings = @{
+            EXTERNAL_AGENT_SUBSCRIPTION_ID = $SubscriptionId
+            EXTERNAL_AGENT_RESOURCE_GROUP = $ResourceGroup
+            EXTERNAL_AGENT_CONTAINER_APP = $RegisteredApp
+        }
+    },
+    @{
+        Path = Join-Path $PSScriptRoot 'demos\05-external-agents\Console\ExternalToolsConsole.csproj'
+        Settings = @{
+            TOOLS_AGENT_SUBSCRIPTION_ID = $SubscriptionId
+            TOOLS_AGENT_RESOURCE_GROUP = $ResourceGroup
+            TOOLS_AGENT_CONTAINER_APP = $UnregisteredApp
+        }
+    }
+)
 
 if ($Reset) {
     if ($Validate) { throw 'Choose either -Validate or -Reset.' }
+    if ($Demo -in @('All', 'External')) {
+        Get-Command dotnet -ErrorAction Stop | Out-Null
+        foreach ($project in $externalProjects) {
+            foreach ($key in $project.Settings.Keys) {
+                dotnet user-secrets remove $key --project $project.Path | Out-Null
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Could not remove console settings from $($project.Path) (exit code $LASTEXITCODE)."
+                }
+            }
+        }
+    }
     Remove-Item Env:AZURE_AI_PROJECT_ENDPOINT -ErrorAction SilentlyContinue
     Remove-Item Env:FOUNDRY_PROJECT_ENDPOINT -ErrorAction SilentlyContinue
     Remove-Item Env:DECISION_JUDGE_DEPLOYMENT -ErrorAction SilentlyContinue
-    foreach ($key in $externalSettings.Keys) {
-        Remove-Item "Env:$key" -ErrorAction SilentlyContinue
+    foreach ($project in $externalProjects) {
+        foreach ($key in $project.Settings.Keys) {
+            Remove-Item "Env:$key" -ErrorAction SilentlyContinue
+        }
     }
-    Write-Host 'Episode settings removed from this PowerShell session.'
+    Write-Host 'Selected console user secrets and episode environment settings removed. Azure resources were not changed.'
     return
 }
 
@@ -44,11 +67,15 @@ if ($Demo -eq 'External') {
         throw 'Provide a resource group and two distinct Container App names.'
     }
     if (-not $Validate) {
-        foreach ($key in $externalSettings.Keys) {
-            Set-Item "Env:$key" $externalSettings[$key]
+        Get-Command dotnet -ErrorAction Stop | Out-Null
+        foreach ($project in $externalProjects) {
+            $project.Settings | ConvertTo-Json -Compress | dotnet user-secrets set --project $project.Path | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                throw "Could not save console settings to $($project.Path) (exit code $LASTEXITCODE)."
+            }
         }
     }
-    Write-Host $(if ($Validate) { 'External agent settings have valid shapes. No changes were made.' } else { 'External agent settings are available in this PowerShell session.' })
+    Write-Host $(if ($Validate) { 'External agent settings have valid shapes. No changes were made.' } else { 'Saved settings in each console project''s .NET User Secrets. New terminals can use cd and dotnet run without setup.' })
     return
 }
 

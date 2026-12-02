@@ -23,13 +23,42 @@ if (args is ["--mcp"])
     return;
 }
 
-if (args is ["--invoke"] or ["--invoke", _])
+if (args is ["--invoke"] or ["--invoke", _] or ["--invoke-loop"])
 {
+    bool loop = args is ["--invoke-loop"];
+    using CancellationTokenSource stop = new();
+    using CancellationTokenSource finished = new();
+    Task keyboard = loop && !Console.IsInputRedirected ? WatchKeyboard(stop, finished.Token) : Task.CompletedTask;
     using HttpClient client = new();
-    using HttpResponseMessage response = await client.PostAsJsonAsync("http://127.0.0.1:8080/invoke",
-        new { scenario = args.Length == 2 ? args[1] : "recovery" });
-    response.EnsureSuccessStatusCode();
-    Console.WriteLine(await response.Content.ReadAsStringAsync());
+    string[] scenarios = loop ? ["sum", "both", "order", "returns"] : [args.Length == 2 ? args[1] : "recovery"];
+    int index = 0;
+    try
+    {
+        do
+        {
+            string scenario = scenarios[index];
+            if (loop)
+                Console.WriteLine($"[agent] Sending {scenario}...");
+            using HttpResponseMessage response = await client.PostAsJsonAsync("http://127.0.0.1:8080/invoke",
+                new { scenario }, stop.Token);
+            response.EnsureSuccessStatusCode();
+            Console.WriteLine(await response.Content.ReadAsStringAsync(stop.Token));
+            if (!loop)
+                break;
+            index = (index + 1) % scenarios.Length;
+            await Task.Delay(TimeSpan.FromSeconds(10), stop.Token);
+        }
+        while (!stop.IsCancellationRequested);
+    }
+    catch (OperationCanceledException) when (stop.IsCancellationRequested)
+    {
+        Console.WriteLine("[agent] Stopped.");
+    }
+    finally
+    {
+        await finished.CancelAsync();
+        await keyboard;
+    }
     return;
 }
 
@@ -123,6 +152,19 @@ static string Required(string name) =>
 
 static string Message(string role, string content) =>
     JsonSerializer.Serialize(new[] { new { role, parts = new[] { new { type = "text", content } } } });
+
+static async Task WatchKeyboard(CancellationTokenSource stop, CancellationToken done)
+{
+    while (!done.IsCancellationRequested)
+    {
+        if (Console.KeyAvailable && Console.ReadKey(intercept: true).Key == ConsoleKey.Q)
+        {
+            await stop.CancelAsync();
+            return;
+        }
+        await Task.Delay(100);
+    }
+}
 
 record Invocation(string Scenario);
 

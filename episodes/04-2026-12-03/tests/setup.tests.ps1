@@ -9,6 +9,39 @@ $originalExternal = @{}
 foreach ($key in $externalKeys) {
     $originalExternal[$key] = [Environment]::GetEnvironmentVariable($key)
 }
+$singleProject = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\demos\05-external-agents\SingleConsole\ExternalConsole.csproj'))
+$loopProject = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\demos\05-external-agents\Console\ExternalToolsConsole.csproj'))
+$secretStores = @{
+    $singleProject = @{ UnrelatedSetting = 'keep-single' }
+    $loopProject = @{ UnrelatedSetting = 'keep-loop' }
+}
+$secretCommands = [Collections.Generic.List[object]]::new()
+$failSecretWrite = $false
+
+# Simulate the CLI so offline tests never touch the current user's real secrets.
+function dotnet {
+    if ($args[0] -ne 'user-secrets') { throw 'Unexpected dotnet command.' }
+    $target = [IO.Path]::GetFullPath($args[-1])
+    $json = @($input) -join "`n"
+    $script:secretCommands.Add(@{ Arguments = @($args); Input = $json; Project = $target })
+    if ($script:failSecretWrite) {
+        $global:LASTEXITCODE = 1
+        return
+    }
+    if ($args[1] -eq 'set') {
+        if ($args.Count -ne 4 -or $args[2] -ne '--project') { throw 'Secret values must be sent through stdin.' }
+        $values = $json | ConvertFrom-Json -AsHashtable
+        foreach ($key in $values.Keys) {
+            $script:secretStores[$target][$key] = $values[$key]
+        }
+    }
+    elseif ($args[1] -eq 'remove') {
+        if ($args.Count -ne 5 -or $args[3] -ne '--project') { throw 'Unexpected user-secrets removal arguments.' }
+        $script:secretStores[$target].Remove($args[2])
+    }
+    else { throw 'Unexpected user-secrets command.' }
+    $global:LASTEXITCODE = 0
+}
 
 try {
     $env:AZURE_AI_PROJECT_ENDPOINT = 'original'
@@ -56,22 +89,64 @@ try {
         UnregisteredApp = 'demo-two'
     }
     . $setup -Validate @external
+    if ($secretCommands.Count -ne 0) { throw 'Validation called the secrets CLI.' }
     foreach ($key in $externalKeys) {
         if ([Environment]::GetEnvironmentVariable($key) -ne $originalExternal[$key]) {
             throw "External validation changed $key."
         }
     }
     . $setup @external
-    if ($env:EXTERNAL_AGENT_CONTAINER_APP -ne 'demo-one' -or $env:TOOLS_AGENT_CONTAINER_APP -ne 'demo-two') {
-        throw 'External setup did not set distinct targets.'
+    if ($secretCommands.Count -ne 2 -or
+        $secretStores[$singleProject].EXTERNAL_AGENT_CONTAINER_APP -ne 'demo-one' -or
+        $secretStores[$loopProject].TOOLS_AGENT_CONTAINER_APP -ne 'demo-two' -or
+        $secretStores[$singleProject].EXTERNAL_AGENT_SUBSCRIPTION_ID -ne $external.SubscriptionId -or
+        $secretStores[$loopProject].TOOLS_AGENT_RESOURCE_GROUP -ne 'rg-demo') {
+        throw 'External setup did not save each project''s settings separately.'
+    }
+    foreach ($key in $externalKeys) {
+        if ([Environment]::GetEnvironmentVariable($key) -ne $originalExternal[$key]) {
+            throw "External setup still relies on changing the terminal setting $key."
+        }
     }
     $external.UnregisteredApp = 'demo-one'
     $failed = $false
     try { . $setup @external } catch { $failed = $true }
-    if (-not $failed -or $env:TOOLS_AGENT_CONTAINER_APP -ne 'demo-two') {
-        throw 'External setup accepted duplicate targets or partially changed settings.'
+    if (-not $failed -or $secretCommands.Count -ne 2) {
+        throw 'External setup accepted duplicate targets or wrote secrets before validating.'
+    }
+
+    $external.UnregisteredApp = 'demo-two'
+    $failSecretWrite = $true
+    $failed = $false
+    try { . $setup @external } catch { $failed = $true }
+    $failSecretWrite = $false
+    if (-not $failed -or $secretCommands.Count -ne 3) {
+        throw 'External setup ignored a CLI failure or continued to another project.'
+    }
+    $failed = $false
+    try { . $setup -Reset -Validate } catch { $failed = $true }
+    if (-not $failed -or $secretCommands.Count -ne 3) {
+        throw 'Reset with validation wrote secrets.'
+    }
+
+    . $setup -Demo Voice -Reset
+    if ($secretCommands.Count -ne 3 -or $secretStores[$singleProject].EXTERNAL_AGENT_CONTAINER_APP -ne 'demo-one') {
+        throw 'Resetting another demo changed external console secrets.'
+    }
+    $failSecretWrite = $true
+    $failed = $false
+    try { . $setup -Demo External -Reset } catch { $failed = $true }
+    $failSecretWrite = $false
+    if (-not $failed -or $secretCommands.Count -ne 4) {
+        throw 'Reset ignored a secrets CLI failure or continued removing keys.'
     }
     . $setup -Reset
+    if ($secretCommands.Count -ne 10 -or
+        $secretStores[$singleProject].Count -ne 1 -or $secretStores[$loopProject].Count -ne 1 -or
+        $secretStores[$singleProject].UnrelatedSetting -ne 'keep-single' -or
+        $secretStores[$loopProject].UnrelatedSetting -ne 'keep-loop') {
+        throw 'Reset did not remove only the console-owned secrets.'
+    }
     if ($env:AZURE_AI_PROJECT_ENDPOINT -or $env:FOUNDRY_PROJECT_ENDPOINT -or $env:DECISION_JUDGE_DEPLOYMENT) {
         throw 'Reset did not remove episode settings.'
     }

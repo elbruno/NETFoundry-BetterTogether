@@ -4,11 +4,13 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Configuration;
 
+IConfiguration configuration = new ConfigurationBuilder().AddUserSecrets<Program>(optional: true).Build();
 string app = RequiredName("EXTERNAL_AGENT_CONTAINER_APP");
 string group = RequiredName("EXTERNAL_AGENT_RESOURCE_GROUP");
-string subscription = Environment.GetEnvironmentVariable("EXTERNAL_AGENT_SUBSCRIPTION_ID")
-    ?? throw new InvalidOperationException("Set EXTERNAL_AGENT_SUBSCRIPTION_ID.");
+string subscription = configuration["EXTERNAL_AGENT_SUBSCRIPTION_ID"]
+    ?? throw new InvalidOperationException("Configure project user secrets with the episode setup.ps1 script first.");
 if (!Guid.TryParse(subscription, out _))
     throw new InvalidOperationException("EXTERNAL_AGENT_SUBSCRIPTION_ID must be a subscription GUID.");
 
@@ -69,10 +71,10 @@ if (response.RootElement.TryGetProperty("traceId", out JsonElement traceId))
     Console.WriteLine($"Trace ID: {traceId.GetString()}");
 Console.WriteLine("Open the external agent's Traces tab in Foundry after ingestion.");
 
-static string RequiredName(string name)
+string RequiredName(string name)
 {
-    string value = Environment.GetEnvironmentVariable(name)
-        ?? throw new InvalidOperationException($"Set {name}.");
+    string value = configuration[name]
+        ?? throw new InvalidOperationException($"Configure {name} in project user secrets with the episode setup.ps1 script first.");
     if (!Regex.IsMatch(value, @"\A[a-zA-Z0-9._-]+\z"))
         throw new InvalidOperationException($"{name} contains invalid characters.");
     return value;
