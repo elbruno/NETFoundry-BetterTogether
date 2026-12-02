@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+name: episode04-hosted-voice
+infra:
+  provider: microsoft.foundry
+requiredVersions:
+  azd: '>=1.32.0'
+  extensions:
+    azure.ai.agents: '>=1.0.0-beta.13'
+services:
+  ai-project:
+    endpoint: ${FOUNDRY_PROJECT_ENDPOINT}
+    host: azure.ai.project
+  episode04-voice-engine:
+    codeConfiguration:
+      entryPoint: VoiceLiveBridgeBasic.dll
+      runtime: dotnet_10
+    container:
+      resources:
+        cpu: "1"
+        memory: 2Gi
+    description: Model-free text conversation engine for the hosted voice demo.
+    host: azure.ai.agent
+    kind: hosted
+    language: csharp
+    name: episode04-voice-engine
+    project: src
+    protocols:
+      - protocol: voice_conversation_engine
+        version: 1.0.0
+    uses:
+      - ai-project
+  episode04-voice:
+    audio:
+      input:
+        format:
+          rate: 24000
+          type: audio/pcm
+        transcription:
+          model: azure-speech
+        turnDetection:
+          prefixPaddingMs: 300
+          silenceDurationMs: 500
+          threshold: 0.5
+          type: server_vad
+      output:
+        format:
+          rate: 24000
+          type: audio/pcm
+        voice:
+          name: en-US-AvaNeural
+          type: azure-standard
+    conversationEngine:
+      name: episode04-voice-engine
+      type: hosted_agent
+    greeting:
+      text: Hello! How can I help you today?
+      type: template
+    host: azure.ai.agent
+    kind: voice
+    name: episode04-voice
+    outputModalities:
+      - audio
+    store: false
+    uses:
+      - ai-project
+      - episode04-voice-engine

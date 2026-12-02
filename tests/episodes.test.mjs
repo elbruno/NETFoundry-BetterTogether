@@ -158,6 +158,16 @@ test('Episode 3 blocklist observer uses neutral agent instructions', () => {
   assert.doesNotMatch(instructions[1], /\bWikipedia\b/i);
 });
 
+test('Episode 4 lists the judge and hosted voice demos without inventing a recording', () => {
+  const episode = episodes[3];
+  assert.match(episode.summary, /Microsoft-Decision-1 as an evaluation judge/);
+  assert.deepEqual(episode.demos.map(({ path }) => path), [
+    'demos/01-decision-judge/README.md',
+    'demos/04-hosted-voice/README.md',
+  ]);
+  assert.equal(episode.recording, null);
+});
+
 test('Episode 1 covers Microsoft-Decision-1, decision models, games, and official Microsoft links', () => {
   const readme = readFileSync('episodes/01-2026-10-15/README.md', 'utf8');
   assert.equal(episodes[0].title, 'Episode 1: .NET + Foundry, Better Together: Decision Models in Action');

@@ -25,8 +25,9 @@ Episode 2 features co-speaker [Jose Luis Latorre](https://www.linkedin.com/in/jo
 
 Episode 3 focuses on guardrails: compare model responses before and after a
 Wikipedia blocklist, then explore hosted-agent controls and network egress with
-[C# demos](episodes/03-2026-11-12/README.md). Later episode topics will be
-shared closer to their sessions.
+[C# demos](episodes/03-2026-11-12/README.md).
+
+Episode 4 explores selected Foundry updates, including a [C# Decision-1 judge demo](episodes/04-2026-12-03/demos/01-decision-judge/README.md) and a [hosted voice demo](episodes/04-2026-12-03/demos/04-hosted-voice/README.md).
 
 ## Episode materials
 

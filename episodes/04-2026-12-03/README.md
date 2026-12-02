@@ -6,7 +6,7 @@
 
 ## Overview
 
-Explore the latest .NET and Microsoft Foundry updates with live demos and C# code. Specific topics will be shared closer to the session.
+Explore selected Microsoft Foundry updates through C# demos, including using Microsoft-Decision-1 as an evaluation judge.
 
 ## Recording
 
@@ -14,6 +14,12 @@ The recording link will be added after the episode.
 
 ## Demos and resources
 
-Demo code, setup instructions, and related resources will be added after the episode.
+1. [Decision-1 as an evaluation judge](demos/01-decision-judge/README.md): Run a cloud evaluation from C# and inspect scores and probabilities.
+2. [Hosted voice with a C# conversation engine](demos/04-hosted-voice/README.md): Connect a hosted text engine to a separate Voice wrapper.
+
+More demo materials will be added as they become available.
+
+- [What's new in Microsoft Foundry at Ignite 2026](https://devblogs.microsoft.com/foundry/whats-new-in-microsoft-foundry-ignite-2026/)
+- [Build a Decision-powered .NET agent](https://devblogs.microsoft.com/dotnet/build-a-decisionpowered-dotnet-agent-with-microsoft-agent-framework-and-microsoft-foundry/)
 
 [Back to the series](../../README.md)
