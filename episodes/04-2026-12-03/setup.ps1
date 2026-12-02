@@ -1,7 +1,7 @@
 param(
     [switch] $Validate,
     [switch] $Reset,
-    [ValidateSet('All', 'Judge', 'Voice', 'HostedTools', 'External')]
+    [ValidateSet('All', 'Judge', 'Voice', 'HostedTools', 'Optimizer', 'External')]
     [string] $Demo = 'All',
     [string] $ProjectEndpoint = $env:AZURE_AI_PROJECT_ENDPOINT,
     [string] $JudgeDeployment = $env:DECISION_JUDGE_DEPLOYMENT,
@@ -47,7 +47,7 @@ if ($Reset) {
     Remove-Item Env:AZURE_AI_PROJECT_ENDPOINT -ErrorAction SilentlyContinue
     Remove-Item Env:FOUNDRY_PROJECT_ENDPOINT -ErrorAction SilentlyContinue
     Remove-Item Env:DECISION_JUDGE_DEPLOYMENT -ErrorAction SilentlyContinue
-    if ($Demo -in @('All', 'HostedTools')) {
+    if ($Demo -in @('All', 'HostedTools', 'Optimizer')) {
         Remove-Item Env:AZURE_AI_MODEL_DEPLOYMENT_NAME -ErrorAction SilentlyContinue
     }
     foreach ($project in $externalProjects) {
@@ -93,7 +93,7 @@ if (-not [Uri]::TryCreate($ProjectEndpoint, [UriKind]::Absolute, [ref] $uri) -or
 if ($Demo -in @('All', 'Judge') -and [string]::IsNullOrWhiteSpace($JudgeDeployment)) {
     throw 'JudgeDeployment must name an existing Microsoft-Decision-1 deployment.'
 }
-if ($Demo -eq 'HostedTools' -and [string]::IsNullOrWhiteSpace($ModelDeployment)) {
+if ($Demo -in @('HostedTools', 'Optimizer') -and [string]::IsNullOrWhiteSpace($ModelDeployment)) {
     throw 'ModelDeployment must name an existing tool-capable model deployment.'
 }
 
@@ -109,7 +109,7 @@ if ($Demo -ne 'Judge') {
 if ($Demo -in @('All', 'Judge')) {
     $env:DECISION_JUDGE_DEPLOYMENT = $JudgeDeployment.Trim()
 }
-if ($Demo -eq 'HostedTools' -or ($Demo -eq 'All' -and -not [string]::IsNullOrWhiteSpace($ModelDeployment))) {
+if ($Demo -in @('HostedTools', 'Optimizer') -or ($Demo -eq 'All' -and -not [string]::IsNullOrWhiteSpace($ModelDeployment))) {
     $env:AZURE_AI_MODEL_DEPLOYMENT_NAME = $ModelDeployment.Trim()
 }
 Write-Host 'Episode settings are available in this PowerShell session.'

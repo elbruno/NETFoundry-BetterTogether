@@ -1,0 +1,29 @@
+name: fictional-support-optimizer
+infra:
+  provider: microsoft.foundry
+services:
+  ai-project:
+    endpoint: ${FOUNDRY_PROJECT_ENDPOINT}
+    host: azure.ai.project
+  support-optimizer:
+    codeConfiguration:
+      dependencyResolution: remote_build
+      entryPoint: HostedOptimizer.dll
+      runtime: dotnet_10
+    container:
+      resources:
+        cpu: "0.5"
+        memory: 1Gi
+    description: A fictional support assistant with a read-only policy tool.
+    env:
+      AZURE_AI_MODEL_DEPLOYMENT_NAME: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
+    host: azure.ai.agent
+    kind: hosted
+    language: csharp
+    name: support-optimizer
+    project: .
+    protocols:
+      - protocol: responses
+        version: 2.0.0
+    uses:
+      - ai-project

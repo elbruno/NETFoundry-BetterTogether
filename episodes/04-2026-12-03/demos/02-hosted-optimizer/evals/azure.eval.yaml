@@ -1,0 +1,35 @@
+evaluators:
+  - name: fictional-support-rubric
+    source: ./support-rubric.json
+    displayName: Fictional support policy rubric
+    categories:
+      - quality
+      - agents
+    supportedEvaluationLevels:
+      - turn
+      - conversation
+datasets:
+  - name: fictional-support-questions
+    file: ./support-dataset.jsonl
+  - name: fictional-support-calibration
+    file: ./support-calibration.jsonl
+evals:
+  - name: fictional-support-calibration
+    description: Check known good and bad responses against the rubric.
+    dataset: fictional-support-calibration
+    evaluationLevel: conversation
+    evaluators:
+      - evaluator: fictional-support-rubric
+        initializationParameters:
+          model: REPLACE_WITH_YOUR_CHAT_MODEL_DEPLOYMENT
+  - name: fictional-support-baseline
+    description: Evaluate the hosted agent on fictional support questions.
+    dataset: fictional-support-questions
+    evaluationLevel: turn
+    evaluators:
+      - evaluator: fictional-support-rubric
+        initializationParameters:
+          model: REPLACE_WITH_YOUR_CHAT_MODEL_DEPLOYMENT
+    target:
+      type: agent
+      name: support-optimizer

@@ -1,0 +1,32 @@
+display_name: Fictional support instruction optimization
+target_configuration:
+  type: foundry_agent
+  name: support-optimizer
+  version: REPLACE_WITH_YOUR_AGENT_VERSION
+optimization_model_configuration:
+  model: REPLACE_WITH_YOUR_OPTIMIZER_DEPLOYMENT
+optimization_configuration:
+  type: agent_optimization
+  evaluation_configuration:
+    training_set:
+      type: target_completion
+      source:
+        type: dataset_reference
+        name: fictional-support-questions
+        version: "1.0"
+    evaluators:
+      - name: fictional-support-rubric
+        version: "1"
+        initialization_parameters:
+          model: REPLACE_WITH_YOUR_CHAT_MODEL_DEPLOYMENT
+    evaluation_model:
+      model: REPLACE_WITH_YOUR_CHAT_MODEL_DEPLOYMENT
+    max_concurrent_agent_runs: 1
+  candidate_search_configuration:
+    max_candidates: 2
+  baseline_agent_configuration:
+    system_prompt: You are a support assistant for a fictional service. Help the user with their question.
+    current_model: REPLACE_WITH_YOUR_CHAT_MODEL_DEPLOYMENT
+  agent_optimization_space:
+    target_attributes:
+      - instructions

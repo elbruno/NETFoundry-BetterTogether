@@ -72,8 +72,28 @@ try {
     if ($env:AZURE_AI_MODEL_DEPLOYMENT_NAME -ne 'model' -or $env:FOUNDRY_PROJECT_ENDPOINT -ne 'https://example.test/api/projects/demo' -or $env:DECISION_JUDGE_DEPLOYMENT -ne 'original') {
         throw 'Hosted tools setup did not set its model or preserve the judge setting.'
     }
+
+    . $setup -Demo Optimizer -Validate -ProjectEndpoint 'https://example.test/api/projects/demo' -ModelDeployment 'optimizer-model'
+    if ($env:AZURE_AI_MODEL_DEPLOYMENT_NAME -ne 'model' -or $env:FOUNDRY_PROJECT_ENDPOINT -ne 'https://example.test/api/projects/demo') {
+        throw 'Optimizer validation changed the environment.'
+    }
+    $failed = $false
+    try { . $setup -Demo Optimizer -ProjectEndpoint 'https://example.test/api/projects/demo' -ModelDeployment ' ' } catch { $failed = $true }
+    if (-not $failed -or $env:AZURE_AI_MODEL_DEPLOYMENT_NAME -ne 'model') {
+        throw 'Optimizer accepted an empty model or changed the environment.'
+    }
+    . $setup -Demo Optimizer -ProjectEndpoint 'https://example.test/api/projects/optimizer/' -ModelDeployment ' optimizer-model '
+    if ($env:AZURE_AI_MODEL_DEPLOYMENT_NAME -ne 'optimizer-model' -or $env:FOUNDRY_PROJECT_ENDPOINT -ne 'https://example.test/api/projects/optimizer' -or $env:DECISION_JUDGE_DEPLOYMENT -ne 'original') {
+        throw 'Optimizer setup did not set its model or preserve the judge setting.'
+    }
+    . $setup -Demo Optimizer -Reset
+    if ($env:AZURE_AI_MODEL_DEPLOYMENT_NAME -or $env:FOUNDRY_PROJECT_ENDPOINT) {
+        throw 'Optimizer reset did not remove its session settings.'
+    }
     $env:AZURE_AI_PROJECT_ENDPOINT = 'original'
     $env:FOUNDRY_PROJECT_ENDPOINT = 'original'
+    $env:DECISION_JUDGE_DEPLOYMENT = 'original'
+    $env:AZURE_AI_MODEL_DEPLOYMENT_NAME = 'original-model'
 
     $failed = $false
     try { . $setup -Validate -ProjectEndpoint 'http://example.test/api/projects/demo' -JudgeDeployment 'judge' }
