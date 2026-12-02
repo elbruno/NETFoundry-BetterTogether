@@ -163,6 +163,7 @@ test('Episode 4 lists its demos without inventing a recording', () => {
   assert.match(episode.summary, /Microsoft-Decision-1 as an evaluation judge/);
   assert.deepEqual(episode.demos.map(({ path }) => path), [
     'demos/01-decision-judge/README.md',
+    'demos/02-hosted-optimizer/README.md',
     'demos/04-hosted-voice/README.md',
     'demos/05-external-agents/README.md',
     'demos/06-hosted-voice-tools/README.md',
