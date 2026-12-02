@@ -158,13 +158,17 @@ test('Episode 3 blocklist observer uses neutral agent instructions', () => {
   assert.doesNotMatch(instructions[1], /\bWikipedia\b/i);
 });
 
-test('Episode 4 lists the judge and hosted voice demos without inventing a recording', () => {
+test('Episode 4 lists its demos without inventing a recording', () => {
   const episode = episodes[3];
   assert.match(episode.summary, /Microsoft-Decision-1 as an evaluation judge/);
   assert.deepEqual(episode.demos.map(({ path }) => path), [
     'demos/01-decision-judge/README.md',
     'demos/04-hosted-voice/README.md',
+    'demos/05-external-agents/README.md',
   ]);
+  for (const demo of episode.demos) {
+    assert.ok(existsSync(`episodes/${episode.id}/${demo.path}`));
+  }
   assert.equal(episode.recording, null);
 });
 
