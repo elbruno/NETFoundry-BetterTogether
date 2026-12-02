@@ -1,10 +1,11 @@
 param(
     [switch] $Validate,
     [switch] $Reset,
-    [ValidateSet('All', 'Judge', 'Voice', 'External')]
+    [ValidateSet('All', 'Judge', 'Voice', 'HostedTools', 'External')]
     [string] $Demo = 'All',
     [string] $ProjectEndpoint = $env:AZURE_AI_PROJECT_ENDPOINT,
     [string] $JudgeDeployment = $env:DECISION_JUDGE_DEPLOYMENT,
+    [string] $ModelDeployment = $env:AZURE_AI_MODEL_DEPLOYMENT_NAME,
     [string] $SubscriptionId = $env:TOOLS_AGENT_SUBSCRIPTION_ID,
     [string] $ResourceGroup = $env:TOOLS_AGENT_RESOURCE_GROUP,
     [string] $RegisteredApp = $env:EXTERNAL_AGENT_CONTAINER_APP,
@@ -46,6 +47,9 @@ if ($Reset) {
     Remove-Item Env:AZURE_AI_PROJECT_ENDPOINT -ErrorAction SilentlyContinue
     Remove-Item Env:FOUNDRY_PROJECT_ENDPOINT -ErrorAction SilentlyContinue
     Remove-Item Env:DECISION_JUDGE_DEPLOYMENT -ErrorAction SilentlyContinue
+    if ($Demo -in @('All', 'HostedTools')) {
+        Remove-Item Env:AZURE_AI_MODEL_DEPLOYMENT_NAME -ErrorAction SilentlyContinue
+    }
     foreach ($project in $externalProjects) {
         foreach ($key in $project.Settings.Keys) {
             Remove-Item "Env:$key" -ErrorAction SilentlyContinue
@@ -86,8 +90,11 @@ if (-not [Uri]::TryCreate($ProjectEndpoint, [UriKind]::Absolute, [ref] $uri) -or
     $uri.UserInfo -or $uri.Query -or $uri.Fragment) {
     throw 'ProjectEndpoint must be an HTTPS Foundry project URL ending in /api/projects/<project>.'
 }
-if ($Demo -ne 'Voice' -and [string]::IsNullOrWhiteSpace($JudgeDeployment)) {
+if ($Demo -in @('All', 'Judge') -and [string]::IsNullOrWhiteSpace($JudgeDeployment)) {
     throw 'JudgeDeployment must name an existing Microsoft-Decision-1 deployment.'
+}
+if ($Demo -eq 'HostedTools' -and [string]::IsNullOrWhiteSpace($ModelDeployment)) {
+    throw 'ModelDeployment must name an existing tool-capable model deployment.'
 }
 
 if ($Validate) {
@@ -99,7 +106,10 @@ $env:AZURE_AI_PROJECT_ENDPOINT = $uri.AbsoluteUri.TrimEnd('/')
 if ($Demo -ne 'Judge') {
     $env:FOUNDRY_PROJECT_ENDPOINT = $env:AZURE_AI_PROJECT_ENDPOINT
 }
-if ($Demo -ne 'Voice') {
+if ($Demo -in @('All', 'Judge')) {
     $env:DECISION_JUDGE_DEPLOYMENT = $JudgeDeployment.Trim()
+}
+if ($Demo -eq 'HostedTools' -or ($Demo -eq 'All' -and -not [string]::IsNullOrWhiteSpace($ModelDeployment))) {
+    $env:AZURE_AI_MODEL_DEPLOYMENT_NAME = $ModelDeployment.Trim()
 }
 Write-Host 'Episode settings are available in this PowerShell session.'

@@ -165,6 +165,7 @@ test('Episode 4 lists its demos without inventing a recording', () => {
     'demos/01-decision-judge/README.md',
     'demos/04-hosted-voice/README.md',
     'demos/05-external-agents/README.md',
+    'demos/06-hosted-voice-tools/README.md',
   ]);
   for (const demo of episode.demos) {
     assert.ok(existsSync(`episodes/${episode.id}/${demo.path}`));

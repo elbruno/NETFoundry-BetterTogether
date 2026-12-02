@@ -3,6 +3,7 @@ $setup = Join-Path $PSScriptRoot '..\setup.ps1'
 $originalEndpoint = $env:AZURE_AI_PROJECT_ENDPOINT
 $originalFoundryEndpoint = $env:FOUNDRY_PROJECT_ENDPOINT
 $originalJudge = $env:DECISION_JUDGE_DEPLOYMENT
+$originalModel = $env:AZURE_AI_MODEL_DEPLOYMENT_NAME
 $externalKeys = @('EXTERNAL_AGENT_SUBSCRIPTION_ID', 'EXTERNAL_AGENT_RESOURCE_GROUP', 'EXTERNAL_AGENT_CONTAINER_APP',
     'TOOLS_AGENT_SUBSCRIPTION_ID', 'TOOLS_AGENT_RESOURCE_GROUP', 'TOOLS_AGENT_CONTAINER_APP')
 $originalExternal = @{}
@@ -47,6 +48,7 @@ try {
     $env:AZURE_AI_PROJECT_ENDPOINT = 'original'
     $env:FOUNDRY_PROJECT_ENDPOINT = 'original'
     $env:DECISION_JUDGE_DEPLOYMENT = 'original'
+    $env:AZURE_AI_MODEL_DEPLOYMENT_NAME = 'original-model'
     . $setup -Validate -ProjectEndpoint 'https://example.services.ai.azure.com/api/projects/demo' -JudgeDeployment 'judge'
     if ($env:AZURE_AI_PROJECT_ENDPOINT -ne 'original' -or $env:FOUNDRY_PROJECT_ENDPOINT -ne 'original' -or $env:DECISION_JUDGE_DEPLOYMENT -ne 'original') {
         throw 'Validation changed the environment.'
@@ -56,6 +58,22 @@ try {
     if ($env:AZURE_AI_PROJECT_ENDPOINT -ne 'original' -or $env:FOUNDRY_PROJECT_ENDPOINT -ne 'original' -or $env:DECISION_JUDGE_DEPLOYMENT -ne 'original') {
         throw 'Voice validation changed the environment.'
     }
+
+    . $setup -Demo HostedTools -Validate -ProjectEndpoint 'https://example.test/api/projects/demo' -ModelDeployment 'model'
+    if ($env:AZURE_AI_MODEL_DEPLOYMENT_NAME -ne 'original-model' -or $env:AZURE_AI_PROJECT_ENDPOINT -ne 'original') {
+        throw 'Hosted tools validation changed the environment.'
+    }
+    $failed = $false
+    try { . $setup -Demo HostedTools -ProjectEndpoint 'https://example.test/api/projects/demo' -ModelDeployment ' ' } catch { $failed = $true }
+    if (-not $failed -or $env:AZURE_AI_MODEL_DEPLOYMENT_NAME -ne 'original-model') {
+        throw 'Hosted tools accepted an empty model or changed the environment.'
+    }
+    . $setup -Demo HostedTools -ProjectEndpoint 'https://example.test/api/projects/demo' -ModelDeployment ' model '
+    if ($env:AZURE_AI_MODEL_DEPLOYMENT_NAME -ne 'model' -or $env:FOUNDRY_PROJECT_ENDPOINT -ne 'https://example.test/api/projects/demo' -or $env:DECISION_JUDGE_DEPLOYMENT -ne 'original') {
+        throw 'Hosted tools setup did not set its model or preserve the judge setting.'
+    }
+    $env:AZURE_AI_PROJECT_ENDPOINT = 'original'
+    $env:FOUNDRY_PROJECT_ENDPOINT = 'original'
 
     $failed = $false
     try { . $setup -Validate -ProjectEndpoint 'http://example.test/api/projects/demo' -JudgeDeployment 'judge' }
@@ -147,7 +165,7 @@ try {
         $secretStores[$loopProject].UnrelatedSetting -ne 'keep-loop') {
         throw 'Reset did not remove only the console-owned secrets.'
     }
-    if ($env:AZURE_AI_PROJECT_ENDPOINT -or $env:FOUNDRY_PROJECT_ENDPOINT -or $env:DECISION_JUDGE_DEPLOYMENT) {
+    if ($env:AZURE_AI_PROJECT_ENDPOINT -or $env:FOUNDRY_PROJECT_ENDPOINT -or $env:DECISION_JUDGE_DEPLOYMENT -or $env:AZURE_AI_MODEL_DEPLOYMENT_NAME) {
         throw 'Reset did not remove episode settings.'
     }
     foreach ($key in $externalKeys) {
@@ -159,6 +177,7 @@ finally {
     $env:AZURE_AI_PROJECT_ENDPOINT = $originalEndpoint
     $env:FOUNDRY_PROJECT_ENDPOINT = $originalFoundryEndpoint
     $env:DECISION_JUDGE_DEPLOYMENT = $originalJudge
+    $env:AZURE_AI_MODEL_DEPLOYMENT_NAME = $originalModel
     foreach ($key in $externalKeys) {
         [Environment]::SetEnvironmentVariable($key, $originalExternal[$key])
     }
