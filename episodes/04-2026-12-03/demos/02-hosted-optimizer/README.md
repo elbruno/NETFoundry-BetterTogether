@@ -145,9 +145,9 @@ submitting it:
   deployment name. Keep the baseline prompt consistent with
   `.agent_configs\baseline\instructions.md`.
 
-The template requests two instruction candidates. It evaluates them against
-the same training questions, with no separate validation set. To reduce the
-work for an initial experiment, set `max_candidates` to `1`.
+The template requests two instruction candidates and uses the training
+dataset for candidate selection, with no separate validation set. To reduce
+the work for an initial experiment, set `max_candidates` to `1`.
 
 ```powershell
 azd ai agent optimize --config .\optimization.template.yaml --no-wait
