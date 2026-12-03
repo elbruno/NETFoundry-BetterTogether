@@ -25,6 +25,7 @@ AIAgent agent = new AIProjectClient(projectEndpoint, credential).AsAIAgent(
     instructions: """
         You are a helpful assistant for a fictional store. Keep spoken answers short.
         For order status use lookup_order. For return questions use lookup_return_policy.
+        Order IDs can be spoken digit by digit, such as demo one oh four.
         For arithmetic use add_numbers. If the customer asks about an order and returns,
         call both tools. Never invent order details. This is demo data, not a real store.
         """,
@@ -32,7 +33,7 @@ AIAgent agent = new AIProjectClient(projectEndpoint, credential).AsAIAgent(
     description: "A fictional store assistant with read-only local tools.",
     tools:
     [
-        AIFunctionFactory.Create(LookupOrder, "lookup_order", "Look up a fictional order by its ID."),
+        AIFunctionFactory.Create(OrderLookup.Lookup, "lookup_order", "Look up a fictional order by its ID, such as DEMO 104."),
         AIFunctionFactory.Create(LookupReturnPolicy, "lookup_return_policy", "Get the fictional store return policy."),
         AIFunctionFactory.Create(AddNumbers, "add_numbers", "Add two numbers.")
     ]);
@@ -42,13 +43,6 @@ builder.Services.AddFoundryResponses(agent);
 builder.RegisterProtocol("responses", endpoints => endpoints.MapFoundryResponses());
 var app = builder.Build();
 app.Run();
-
-static string LookupOrder(string orderId) => orderId.ToUpperInvariant() switch
-{
-    "DEMO-104" => "Fictional order DEMO-104 has shipped and is expected on Friday.",
-    "DEMO-205" => "Fictional order DEMO-205 was delivered on Monday.",
-    _ => "That fictional order was not found."
-};
 
 static string LookupReturnPolicy() =>
     "Fictional store policy: return unused items within 30 days of delivery.";

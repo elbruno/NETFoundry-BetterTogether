@@ -26,6 +26,13 @@ The same .NET agent implementation runs in two independent Azure Container Apps.
 
   Create the connection string as a Container App secret through the Azure portal. Do not put it in source, shell arguments or logs. The agent listener binds to loopback.
 
+Choose `OTEL_AGENT_ID` for each app; it is configuration, not a hard-coded
+agent name. [The agent reads it](Agent/Program.cs#L67) and
+[sets `gen_ai.agent.id` on the invocation span](Agent/Program.cs#L129).
+When registering the app in Foundry, use that exact value for the
+**OpenTelemetry agent ID**. The registration's **Agent name** is a separate
+field.
+
 ## Run and register
 
 Run the episode-level setup script **once per machine and operating-system user**. It saves the required settings in two independent .NET User Secrets stores, one for each console project. It does not deploy or register an agent. Add `-Validate` to check the input without changing the environment or secrets. From the repository root:

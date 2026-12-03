@@ -3,7 +3,13 @@
 This hosted Responses agent uses three local, read-only C# functions for a
 fictional store: order lookup, return policy and addition. The agent calls a
 Foundry model to choose and use tools. Read [Program.cs](src/Program.cs) to
-see the model, tool registration and hosting steps.
+see the model, tool registration and hosting steps, and
+[OrderLookup.cs](src/OrderLookup.cs) for the order lookup.
+
+The fictional orders are `DEMO 104` and `DEMO 205`. You can say the digits
+separately, for example "demo one oh four", or type the number alone. The
+older hyphenated forms, such as `DEMO-104`, are also accepted. Unknown orders
+are not matched.
 
 The sample is adapted from Microsoft's [local-tools sample](https://github.com/microsoft-foundry/foundry-samples/tree/main/samples/csharp/hosted-agents/agent-framework/local-tools)
 under the included [MIT license](LICENSE).
@@ -49,11 +55,18 @@ azd ai agent run episode04-voice-tools --no-client
 In another terminal from this demo directory:
 
 ```powershell
-azd ai agent invoke episode04-voice-tools --local 'For fictional order DEMO-205, what is the order status and return policy? Use both tools.'
+azd ai agent invoke episode04-voice-tools --local 'For fictional order DEMO 205, what is the order status and return policy? Use both tools.'
 ```
 
 The expected answer says the order was delivered on Monday and unused items
 can be returned within 30 days. Stop the local server with Ctrl+C.
+
+From this demo directory, run the offline order lookup checks without calling
+Azure:
+
+```powershell
+pwsh -NoProfile -File .\tests\order-lookup.tests.ps1
+```
 
 ## Deploy and explore
 
@@ -66,7 +79,7 @@ unless you intend infrastructure changes.
 ```powershell
 azd deploy episode04-voice-tools --no-prompt
 azd ai agent show episode04-voice-tools
-azd ai agent invoke episode04-voice-tools 'For fictional order DEMO-205, what is the order status and return policy? Use both tools.'
+azd ai agent invoke episode04-voice-tools 'For fictional order DEMO 205, what is the order status and return policy? Use both tools.'
 ```
 
 The deployed agent uses the Responses protocol; this deployment does not
