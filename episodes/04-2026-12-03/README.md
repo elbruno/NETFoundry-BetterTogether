@@ -1,4 +1,4 @@
-# Episode 4: .NET + Foundry, Better together
+# Episode 4: What's new in Microsoft Foundry | Ignite 2026
 
 **Date:** December 3, 2026, 12:00-1:00 PM EST (17:00-18:00 UTC).
 
@@ -6,7 +6,9 @@
 
 ## Overview
 
-Explore selected Microsoft Foundry updates through C# demos, including using Microsoft-Decision-1 as an evaluation judge.
+Explore selected announcements from What's new in Microsoft Foundry at Ignite 2026 through C# demos. Use Microsoft-Decision-1 as an evaluation judge, review hosted-agent optimization results, try Voice mode with local tools, and inspect traces from external agents in Azure Container Apps. This is a selection of topics for .NET developers, not a walkthrough of every announcement.
+
+We will also discuss learning agent skills from production traces (preview). Our trace-derived skill experiment did not produce a publishable skill, so it is not presented as a runnable demo. Voice mode with a microphone remains a live walkthrough rather than a verified recording.
 
 ## Recording
 

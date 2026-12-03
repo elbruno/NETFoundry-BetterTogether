@@ -160,7 +160,14 @@ test('Episode 3 blocklist observer uses neutral agent instructions', () => {
 
 test('Episode 4 lists its demos without inventing a recording', () => {
   const episode = episodes[3];
+  assert.equal(episode.title, "Episode 4: What's new in Microsoft Foundry | Ignite 2026");
+  assert.match(episode.summary, /What's new in Microsoft Foundry at Ignite 2026/);
   assert.match(episode.summary, /Microsoft-Decision-1 as an evaluation judge/);
+  assert.match(episode.summary, /hosted-agent optimization results/);
+  assert.match(episode.summary, /external agents in Azure Container Apps/);
+  assert.match(episode.html, /trace-derived skill experiment did not produce a publishable skill/);
+  assert.ok(episode.tags.includes('Voice agents'));
+  assert.ok(episode.tags.includes('External agents'));
   assert.deepEqual(episode.demos.map(({ path }) => path), [
     'demos/01-decision-judge/README.md',
     'demos/02-hosted-optimizer/README.md',
